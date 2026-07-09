@@ -1,0 +1,758 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Client Budget Analyzer | IncomeAIHub</title>
+<meta name="description" content="Client ka budget fair hai ya lowball? AI-powered analysis, red flags, aur negotiation script — sab ek jagah.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=DM+Sans:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{
+  --bg:#0a0b0e;
+  --bg-elev:#121319;
+  --bg-card:#161821;
+  --border:#242632;
+  --gold:#d4af6a;
+  --emerald:#3ecf8e;
+  --violet:#9b8cf2;
+  --danger:#e8635f;
+  --text:#eceef2;
+  --text-dim:#9497a6;
+  --text-faint:#5c5f6e;
+  --radius:14px;
+  --font-display:'Syne',sans-serif;
+  --font-body:'DM Sans',sans-serif;
+  --font-mono:'DM Mono',monospace;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{
+  background:
+    radial-gradient(ellipse 900px 500px at 15% -10%, rgba(212,175,106,.08), transparent),
+    radial-gradient(ellipse 900px 600px at 100% 10%, rgba(155,140,242,.08), transparent),
+    var(--bg);
+  color:var(--text);
+  font-family:var(--font-body);
+  line-height:1.55;
+  min-height:100vh;
+}
+.wrap{max-width:1120px;margin:0 auto;padding:0 20px;}
+a{color:inherit;}
+
+/* ---------- Header ---------- */
+header{padding:22px 0 18px;border-bottom:1px solid var(--border);}
+.header-row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;}
+.brand{display:flex;align-items:center;gap:10px;}
+.brand-mark{width:38px;height:38px;border-radius:10px;background:linear-gradient(135deg,var(--gold),var(--violet));display:flex;align-items:center;justify-content:center;font-family:var(--font-display);font-weight:800;color:#0a0b0e;font-size:15px;}
+.brand-text .name{font-family:var(--font-display);font-weight:800;font-size:16px;letter-spacing:.2px;}
+.brand-text .sub{font-size:11px;color:var(--text-faint);font-family:var(--font-mono);letter-spacing:.5px;}
+.header-actions{display:flex;gap:10px;}
+.btn-ghost{background:transparent;border:1px solid var(--border);color:var(--text-dim);padding:9px 16px;border-radius:9px;font-size:13px;font-weight:600;cursor:pointer;font-family:var(--font-body);transition:.2s;}
+.btn-ghost:hover{border-color:var(--gold);color:var(--gold);}
+
+/* ---------- Hero ---------- */
+.hero{padding:48px 0 32px;text-align:center;}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;font-family:var(--font-mono);font-size:11.5px;letter-spacing:1.5px;text-transform:uppercase;color:var(--emerald);background:rgba(62,207,142,.08);border:1px solid rgba(62,207,142,.25);padding:6px 14px;border-radius:99px;margin-bottom:20px;}
+.hero h1{font-family:var(--font-display);font-weight:800;font-size:clamp(28px,4.5vw,46px);line-height:1.12;letter-spacing:-.5px;max-width:760px;margin:0 auto 16px;}
+.hero h1 span{background:linear-gradient(90deg,var(--gold),var(--violet));-webkit-background-clip:text;background-clip:text;color:transparent;}
+.hero p{color:var(--text-dim);font-size:16px;max-width:540px;margin:0 auto;}
+
+/* ---------- Ad slot ---------- */
+.ad-slot{max-width:1120px;margin:0 auto 28px;padding:0 20px;}
+.ad-box{border:1px dashed var(--border);border-radius:10px;padding:12px;text-align:center;color:var(--text-faint);font-size:11px;font-family:var(--font-mono);letter-spacing:.5px;}
+
+/* ---------- Layout ---------- */
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:24px;padding-bottom:60px;}
+@media(max-width:860px){.grid{grid-template-columns:1fr;}}
+
+.card{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);padding:26px;}
+.card h2{font-family:var(--font-display);font-weight:700;font-size:19px;margin-bottom:4px;}
+.card .card-sub{color:var(--text-faint);font-size:12.5px;margin-bottom:22px;font-family:var(--font-mono);}
+
+/* ---------- Form ---------- */
+.field{margin-bottom:18px;}
+.field label{display:block;font-size:13px;font-weight:600;color:var(--text-dim);margin-bottom:7px;}
+.field .hint{font-size:11px;color:var(--text-faint);font-weight:400;margin-top:5px;}
+input[type=text], input[type=number], select, textarea{
+  width:100%;background:var(--bg-elev);border:1px solid var(--border);border-radius:9px;
+  color:var(--text);padding:11px 13px;font-family:var(--font-body);font-size:14px;transition:.2s;
+}
+input:focus, select:focus, textarea:focus{outline:none;border-color:var(--gold);}
+textarea{resize:vertical;min-height:80px;}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+@media(max-width:480px){.row2{grid-template-columns:1fr;}}
+.chip-group{display:flex;flex-wrap:wrap;gap:8px;}
+.chip{border:1px solid var(--border);background:var(--bg-elev);color:var(--text-dim);padding:8px 14px;border-radius:99px;font-size:12.5px;cursor:pointer;font-weight:600;transition:.15s;user-select:none;}
+.chip.active{border-color:var(--gold);color:var(--gold);background:rgba(212,175,106,.08);}
+.check-row{display:flex;align-items:center;gap:9px;margin-bottom:10px;cursor:pointer;}
+.check-row input{width:16px;height:16px;accent-color:var(--gold);cursor:pointer;}
+.check-row span{font-size:13px;color:var(--text-dim);}
+
+.btn-analyze{width:100%;background:linear-gradient(135deg,var(--gold),#c9954a);border:none;color:#0a0b0e;padding:15px;border-radius:10px;font-family:var(--font-display);font-weight:700;font-size:15px;cursor:pointer;margin-top:6px;transition:.2s;}
+.btn-analyze:hover{filter:brightness(1.08);transform:translateY(-1px);}
+.btn-analyze:active{transform:translateY(0);}
+
+/* ---------- Results ---------- */
+.result-placeholder{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:60px 20px;color:var(--text-faint);}
+.result-placeholder .icon{font-size:34px;margin-bottom:12px;opacity:.5;}
+.result-placeholder p{font-size:13.5px;max-width:280px;}
+
+.verdict-band{border-radius:12px;padding:18px 20px;margin-bottom:20px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;}
+.verdict-band.good{background:rgba(62,207,142,.09);border:1px solid rgba(62,207,142,.3);}
+.verdict-band.warn{background:rgba(212,175,106,.09);border:1px solid rgba(212,175,106,.3);}
+.verdict-band.bad{background:rgba(232,99,95,.09);border:1px solid rgba(232,99,95,.3);}
+.verdict-label{font-family:var(--font-display);font-weight:800;font-size:16px;}
+.verdict-band.good .verdict-label{color:var(--emerald);}
+.verdict-band.warn .verdict-label{color:var(--gold);}
+.verdict-band.bad .verdict-label{color:var(--danger);}
+.verdict-sub{font-size:12px;color:var(--text-dim);font-family:var(--font-mono);}
+
+.stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:22px;}
+.stat-box{background:var(--bg-elev);border:1px solid var(--border);border-radius:10px;padding:14px 16px;}
+.stat-box .label{font-size:11px;color:var(--text-faint);font-family:var(--font-mono);letter-spacing:.4px;text-transform:uppercase;margin-bottom:6px;}
+.stat-box .value{font-family:var(--font-mono);font-weight:500;font-size:19px;}
+.stat-box .value.gold{color:var(--gold);}
+.stat-box .value.emerald{color:var(--emerald);}
+.stat-box .value.violet{color:var(--violet);}
+.stat-box .value.danger{color:var(--danger);}
+
+.chart-box{background:var(--bg-elev);border:1px solid var(--border);border-radius:10px;padding:16px;margin-bottom:22px;height:200px;position:relative;}
+
+.section-title{font-family:var(--font-display);font-weight:700;font-size:13.5px;text-transform:uppercase;letter-spacing:.6px;color:var(--text-dim);margin:20px 0 10px;}
+.flag-item{display:flex;gap:10px;align-items:flex-start;background:var(--bg-elev);border:1px solid var(--border);border-radius:9px;padding:11px 13px;margin-bottom:8px;font-size:13px;color:var(--text-dim);}
+.flag-item.risk{border-left:3px solid var(--danger);}
+.flag-item.ok{border-left:3px solid var(--emerald);}
+
+.tier-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:8px;}
+@media(max-width:480px){.tier-grid{grid-template-columns:1fr;}}
+.tier{background:var(--bg-elev);border:1px solid var(--border);border-radius:10px;padding:14px 12px;text-align:center;}
+.tier.mid{border-color:var(--gold);}
+.tier .tname{font-size:11px;color:var(--text-faint);font-family:var(--font-mono);text-transform:uppercase;letter-spacing:.4px;margin-bottom:6px;}
+.tier .tval{font-family:var(--font-mono);font-weight:500;font-size:16px;color:var(--text);}
+
+.script-box{background:var(--bg-elev);border:1px solid var(--border);border-radius:10px;padding:16px;font-size:13.5px;color:var(--text-dim);line-height:1.7;white-space:pre-line;position:relative;}
+.copy-btn{position:absolute;top:10px;right:10px;background:var(--border);border:none;color:var(--text-dim);font-size:11px;padding:5px 10px;border-radius:6px;cursor:pointer;font-family:var(--font-mono);}
+.copy-btn:hover{background:var(--gold);color:#0a0b0e;}
+
+.locked-blur{filter:blur(6px);pointer-events:none;user-select:none;}
+.unlock-overlay{position:relative;}
+.unlock-card{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:rgba(10,11,14,.55);backdrop-filter:blur(2px);border-radius:10px;padding:20px;gap:10px;z-index:5;}
+.unlock-card .lock-icon{font-size:24px;}
+.unlock-card h3{font-family:var(--font-display);font-size:15px;}
+.unlock-card p{font-size:12px;color:var(--text-dim);max-width:240px;}
+.btn-unlock{background:linear-gradient(135deg,var(--violet),#7a6be0);border:none;color:#fff;padding:11px 24px;border-radius:9px;font-weight:700;font-size:13.5px;cursor:pointer;font-family:var(--font-body);}
+
+.action-row{display:flex;gap:10px;margin-top:22px;flex-wrap:wrap;}
+.btn-secondary{flex:1;background:var(--bg-elev);border:1px solid var(--border);color:var(--text);padding:12px;border-radius:9px;font-weight:600;font-size:13px;cursor:pointer;font-family:var(--font-body);transition:.2s;min-width:140px;}
+.btn-secondary:hover{border-color:var(--emerald);color:var(--emerald);}
+
+/* ---------- Modal ---------- */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.65);display:none;align-items:center;justify-content:center;z-index:100;padding:20px;}
+.modal-overlay.open{display:flex;}
+.modal{background:var(--bg-card);border:1px solid var(--border);border-radius:16px;max-width:520px;width:100%;max-height:85vh;overflow-y:auto;padding:28px;}
+.modal h2{font-family:var(--font-display);margin-bottom:14px;font-size:19px;}
+.modal h3{font-size:14px;color:var(--gold);margin:16px 0 6px;font-family:var(--font-display);}
+.modal p, .modal li{font-size:13.5px;color:var(--text-dim);margin-bottom:6px;}
+.modal ul{padding-left:18px;}
+.modal-close{float:right;background:none;border:none;color:var(--text-faint);font-size:22px;cursor:pointer;line-height:1;}
+
+/* ---------- Footer ---------- */
+footer{border-top:1px solid var(--border);padding:26px 0 40px;text-align:center;color:var(--text-faint);font-size:12px;font-family:var(--font-mono);}
+footer a{color:var(--gold);text-decoration:none;}
+
+.spinner{width:16px;height:16px;border:2px solid rgba(0,0,0,.25);border-top-color:#0a0b0e;border-radius:50%;display:inline-block;animation:spin .7s linear infinite;vertical-align:middle;margin-right:8px;}
+@keyframes spin{to{transform:rotate(360deg);}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap header-row">
+    <div class="brand">
+      <div class="brand-mark">CB</div>
+      <div class="brand-text">
+        <div class="name">Client Budget Analyzer</div>
+        <div class="sub">by IncomeAIHub</div>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button class="btn-ghost" onclick="openGuide()">📘 Hindi Guide</button>
+      <button class="btn-ghost" id="unlockStatusBtn" onclick="handleUnlockClick()">🔒 Unlock Full Report</button>
+    </div>
+  </div>
+</header>
+
+<div class="hero">
+  <div class="wrap">
+    <div class="eyebrow">● Freelancers ke liye budget reality-check</div>
+    <h1>Client ka budget <span>fair</span> hai ya <span>lowball</span>?</h1>
+    <p>Project details daaliye — instantly pata chalega fair market rate, risk score, red flags aur negotiation ke liye exact Hinglish script.</p>
+  </div>
+</div>
+
+<div class="ad-slot"><div class="ad-box">AdSense Placeholder — 728x90</div></div>
+
+<div class="wrap">
+  <div class="grid">
+
+    <!-- ================= FORM CARD ================= -->
+    <div class="card">
+      <h2>Project Details</h2>
+      <div class="card-sub">SABHI FIELDS FILL KAREIN FOR ACCURATE ANALYSIS</div>
+
+      <div class="field">
+        <label>Client / Project Name</label>
+        <input type="text" id="clientName" placeholder="e.g. Sharma Textiles — Website Redesign">
+      </div>
+
+      <div class="field">
+        <label>Project Category</label>
+        <select id="category">
+          <option value="webdev" data-rate="1500">Web Development</option>
+          <option value="design" data-rate="900">Graphic / UI Design</option>
+          <option value="content" data-rate="600">Content Writing</option>
+          <option value="marketing" data-rate="1100">Digital Marketing</option>
+          <option value="video" data-rate="900">Video Editing</option>
+          <option value="app" data-rate="1800">Mobile App Development</option>
+          <option value="seo" data-rate="900">SEO Services</option>
+          <option value="consulting" data-rate="2000">Consulting</option>
+        </select>
+      </div>
+
+      <div class="row2">
+        <div class="field">
+          <label>Client's Stated Budget (₹)</label>
+          <input type="number" id="clientBudget" placeholder="e.g. 15000">
+        </div>
+        <div class="field">
+          <label>Estimated Hours</label>
+          <input type="number" id="estHours" placeholder="e.g. 25">
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Complexity Level</label>
+        <div class="chip-group" id="complexityChips">
+          <div class="chip" data-val="0.7">Simple</div>
+          <div class="chip active" data-val="1">Moderate</div>
+          <div class="chip" data-val="1.5">Complex</div>
+          <div class="chip" data-val="2">Highly Complex</div>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Your Experience Level</label>
+        <div class="chip-group" id="expChips">
+          <div class="chip" data-val="0.6">Beginner</div>
+          <div class="chip active" data-val="1">Intermediate</div>
+          <div class="chip" data-val="1.5">Expert</div>
+        </div>
+      </div>
+
+      <div class="row2">
+        <div class="field">
+          <label>Deadline (days)</label>
+          <input type="number" id="deadlineDays" placeholder="e.g. 10">
+        </div>
+        <div class="field">
+          <label>Revisions Requested</label>
+          <select id="revisions">
+            <option value="1">1-2 Revisions</option>
+            <option value="2">3-4 Revisions</option>
+            <option value="3">Unlimited Revisions</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Project Scope / Requirements</label>
+        <textarea id="scopeDesc" placeholder="Client ne kya-kya deliverables maange hain, detail mein likhein..."></textarea>
+        <div class="hint">Jitna detailed likhenge, red-flag detection utna accurate hoga.</div>
+      </div>
+
+      <div class="field">
+        <label>Payment Terms</label>
+        <div class="check-row"><input type="checkbox" id="advancePaid"><span>Advance / milestone payment client ne offer kiya hai</span></div>
+        <div class="check-row"><input type="checkbox" id="contractSigned"><span>Written agreement / contract hoga</span></div>
+      </div>
+
+      <button class="btn-analyze" onclick="runAnalysis()">⚡ Analyze Budget</button>
+    </div>
+
+    <!-- ================= RESULTS CARD ================= -->
+    <div class="card">
+      <h2>Analysis Report</h2>
+      <div class="card-sub" id="reportSub">FILL FORM AUR ANALYZE KAREIN</div>
+
+      <div id="placeholderState" class="result-placeholder">
+        <div class="icon">📊</div>
+        <p>Aapka budget analysis report yahan dikhega — verdict, fair rate, risk score, red flags aur negotiation script ke saath.</p>
+      </div>
+
+      <div id="resultState" style="display:none;">
+        <div class="verdict-band" id="verdictBand">
+          <div>
+            <div class="verdict-label" id="verdictLabel">—</div>
+            <div class="verdict-sub" id="verdictSub">—</div>
+          </div>
+          <div style="font-family:var(--font-mono);font-size:28px;font-weight:500;" id="riskScoreDisplay">0</div>
+        </div>
+
+        <div class="stat-grid">
+          <div class="stat-box">
+            <div class="label">Client Budget</div>
+            <div class="value gold" id="statClientBudget">₹0</div>
+          </div>
+          <div class="stat-box">
+            <div class="label">Fair Market Rate</div>
+            <div class="value emerald" id="statFairRate">₹0</div>
+          </div>
+          <div class="stat-box">
+            <div class="label">Budget Gap</div>
+            <div class="value" id="statGap">0%</div>
+          </div>
+          <div class="stat-box">
+            <div class="label">Effective Hourly</div>
+            <div class="value violet" id="statHourly">₹0/hr</div>
+          </div>
+        </div>
+
+        <div class="chart-box"><canvas id="budgetChart"></canvas></div>
+
+        <div class="section-title">Red Flags &amp; Checks</div>
+        <div id="flagsList"></div>
+
+        <div class="unlock-overlay" id="lockedSection">
+          <div class="section-title">Recommended Pricing Tiers</div>
+          <div class="tier-grid" id="tierBlurTarget">
+            <div class="tier"><div class="tname">Basic</div><div class="tval" id="tierBasic">₹0</div></div>
+            <div class="tier mid"><div class="tname">Standard</div><div class="tval" id="tierStandard">₹0</div></div>
+            <div class="tier"><div class="tname">Premium</div><div class="tval" id="tierPremium">₹0</div></div>
+          </div>
+
+          <div class="section-title">Negotiation Script (Hinglish)</div>
+          <div class="script-box" id="scriptBlurTarget">
+            <button class="copy-btn" onclick="copyScript()">Copy</button>
+            <span id="negoScript">—</span>
+          </div>
+
+          <div class="unlock-card" id="unlockCard" style="display:none;">
+            <div class="lock-icon">🔓</div>
+            <h3>Full Report Unlock Karein</h3>
+            <p>Pricing tiers + negotiation script sirf ₹149 mein — lifetime access, sabhi future reports ke liye.</p>
+            <button class="btn-unlock" onclick="startPayment()">₹149 mein Unlock Karein</button>
+          </div>
+        </div>
+
+        <div class="action-row">
+          <button class="btn-secondary" onclick="exportPDF()">⬇ Export PDF Report</button>
+          <button class="btn-secondary" onclick="resetForm()">↺ New Analysis</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div class="ad-slot"><div class="ad-box">AdSense Placeholder — 728x90</div></div>
+
+<footer>
+  <div class="wrap">
+    IncomeAIHub © 2026 — Client Budget Analyzer &nbsp;•&nbsp; Made for Indian Freelancers &amp; Consultants<br>
+    Is tool ka koi bhi analysis legal/financial advice nahi hai. Apna judgement use karein.
+  </div>
+</footer>
+
+<!-- ================= GUIDE MODAL ================= -->
+<div class="modal-overlay" id="guideModal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeGuide()">×</button>
+    <h2>📘 Client Budget Analyzer — Guide</h2>
+    <p>Ye tool aapko batata hai ki client ne jo budget offer kiya hai, wo fair hai ya kam.</p>
+    <h3>Kaise use karein?</h3>
+    <ul>
+      <li>Project category, estimated hours, aur complexity select karein.</li>
+      <li>Client ka diya hua budget daalein.</li>
+      <li>Scope description jitna detailed hoga, red-flag detection utna sahi hoga.</li>
+      <li>"Analyze Budget" click karte hi fair rate, risk score, aur red flags turant dikhenge.</li>
+    </ul>
+    <h3>Fair Rate Kaise Calculate Hoti Hai?</h3>
+    <p>Category ke base hourly rate ko estimated hours, complexity multiplier, aur aapke experience level se multiply karke fair rate nikaali jaati hai. Ye ek estimate hai, exact figure nahi.</p>
+    <h3>Risk Score Kya Hai?</h3>
+    <p>0-100 ke scale par: budget gap, unlimited revisions, tight deadline, vague scope, aur advance payment na hona — in factors se risk calculate hota hai. Jitna zyada score, utna zyada risky project.</p>
+    <h3>Unlock Kyun Chahiye?</h3>
+    <p>Pricing tiers aur negotiation script premium features hain — ek baar ₹149 mein unlock karein, lifetime access milega.</p>
+  </div>
+</div>
+
+<!-- ================= PAYMENT PROCESSING MODAL ================= -->
+<div class="modal-overlay" id="payModal">
+  <div class="modal" style="text-align:center;">
+    <button class="modal-close" onclick="closePayModal()">×</button>
+    <h2>🔐 Unlock Full Report</h2>
+    <p style="margin:14px 0;">₹149 one-time payment — lifetime unlock for all future reports on this device.</p>
+    <button class="btn-unlock" id="payBtn" onclick="triggerRazorpay()" style="width:100%;margin-top:10px;">Pay ₹149 with Razorpay</button>
+    <p style="font-size:11px;color:var(--text-faint);margin-top:14px;">Secure payment • Powered by Razorpay</p>
+  </div>
+</div>
+
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+<script>
+/* ============================================================
+   CONFIG — apne Supabase project ke credentials yahan daalein
+   ============================================================ */
+const SUPABASE_URL = "YOUR_SUPABASE_URL";
+const SUPABASE_ANON_KEY = "YOUR_SUPABASE_ANON_KEY";
+const RAZORPAY_KEY_ID = "YOUR_RAZORPAY_KEY_ID";
+const TOOL_NAME = "client-budget-analyzer";
+const PRICE_INR = 149;
+
+let sb = null;
+try {
+  if (SUPABASE_URL !== "YOUR_SUPABASE_URL" && window.supabase) {
+    sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  }
+} catch (e) { console.warn("Supabase init skipped (demo mode):", e); }
+
+const DEMO_MODE = !sb;
+const DEVICE_ID_KEY = "iah_device_id";
+function getDeviceId(){
+  let id = localStorage.getItem(DEVICE_ID_KEY);
+  if(!id){ id = 'dev_' + Math.random().toString(36).slice(2) + Date.now().toString(36); localStorage.setItem(DEVICE_ID_KEY, id); }
+  return id;
+}
+function isUnlocked(){ return localStorage.getItem(`unlock_${TOOL_NAME}`) === "true"; }
+function setUnlocked(){ localStorage.setItem(`unlock_${TOOL_NAME}`, "true"); }
+
+function updateUnlockUI(){
+  const btn = document.getElementById('unlockStatusBtn');
+  const overlay = document.getElementById('unlockCard');
+  if(isUnlocked()){
+    btn.textContent = "✅ Unlocked";
+    overlay.style.display = "none";
+    document.getElementById('tierBlurTarget').classList.remove('locked-blur');
+    document.getElementById('scriptBlurTarget').classList.remove('locked-blur');
+  } else {
+    btn.textContent = "🔒 Unlock Full Report";
+    document.getElementById('tierBlurTarget').classList.add('locked-blur');
+    document.getElementById('scriptBlurTarget').classList.add('locked-blur');
+  }
+}
+
+/* ============================================================
+   SCORING ENGINE
+   ============================================================ */
+document.querySelectorAll('#complexityChips .chip').forEach(c=>{
+  c.onclick = () => { document.querySelectorAll('#complexityChips .chip').forEach(x=>x.classList.remove('active')); c.classList.add('active'); };
+});
+document.querySelectorAll('#expChips .chip').forEach(c=>{
+  c.onclick = () => { document.querySelectorAll('#expChips .chip').forEach(x=>x.classList.remove('active')); c.classList.add('active'); };
+});
+
+let chartInstance = null;
+
+function runAnalysis(){
+  const clientName = document.getElementById('clientName').value.trim() || "Untitled Project";
+  const categorySelect = document.getElementById('category');
+  const baseRate = parseFloat(categorySelect.selectedOptions[0].dataset.rate);
+  const clientBudget = parseFloat(document.getElementById('clientBudget').value) || 0;
+  const hours = parseFloat(document.getElementById('estHours').value) || 0;
+  const complexity = parseFloat(document.querySelector('#complexityChips .chip.active').dataset.val);
+  const experience = parseFloat(document.querySelector('#expChips .chip.active').dataset.val);
+  const deadlineDays = parseFloat(document.getElementById('deadlineDays').value) || 0;
+  const revisions = parseInt(document.getElementById('revisions').value);
+  const scopeDesc = document.getElementById('scopeDesc').value.trim();
+  const advancePaid = document.getElementById('advancePaid').checked;
+  const contractSigned = document.getElementById('contractSigned').checked;
+
+  if(!clientBudget || !hours){
+    alert("Kripya Client Budget aur Estimated Hours zaroor bharein.");
+    return;
+  }
+
+  const fairRate = Math.round(baseRate * hours * complexity * experience);
+  const gapPercent = Math.round(((clientBudget - fairRate) / fairRate) * 100);
+  const effectiveHourly = Math.round(clientBudget / hours);
+
+  // ---- Risk scoring ----
+  let risk = 0;
+  const flags = [];
+
+  if(gapPercent <= -40){ risk += 35; flags.push({type:'risk', text:`Budget fair rate se ${Math.abs(gapPercent)}% kam hai — severe lowball.`}); }
+  else if(gapPercent <= -15){ risk += 20; flags.push({type:'risk', text:`Budget fair rate se ${Math.abs(gapPercent)}% kam hai — negotiate karna zaroori.`}); }
+  else { flags.push({type:'ok', text:`Budget fair market rate ke reasonably close hai.`}); }
+
+  if(revisions === 3){ risk += 20; flags.push({type:'risk', text:'Unlimited revisions maangi gayi hain — scope creep ka risk.'}); }
+  else { flags.push({type:'ok', text:'Revision limit reasonable hai.'}); }
+
+  if(scopeDesc.length < 40){ risk += 15; flags.push({type:'risk', text:'Scope description bahut vague/short hai — deliverables clearly define karwayein.'}); }
+  else { flags.push({type:'ok', text:'Scope description detailed hai.'}); }
+
+  if(deadlineDays > 0 && hours > 0){
+    const hoursPerDay = hours / deadlineDays;
+    if(hoursPerDay > 6){ risk += 20; flags.push({type:'risk', text:`Deadline bahut tight hai (~${hoursPerDay.toFixed(1)} hrs/day chahiye) — burnout risk.`}); }
+    else { flags.push({type:'ok', text:'Deadline realistic lag raha hai.'}); }
+  }
+
+  if(!advancePaid){ risk += 10; flags.push({type:'risk', text:'Advance/milestone payment offer nahi hui — payment risk zyada hai.'}); }
+  else { flags.push({type:'ok', text:'Advance/milestone payment offer hui hai — accha sign.'}); }
+
+  if(!contractSigned){ risk += 5; flags.push({type:'risk', text:'Written agreement nahi hoga — legally protect karna mushkil hoga.'}); }
+  else { flags.push({type:'ok', text:'Written contract hoga — protection hai.'}); }
+
+  risk = Math.min(100, risk);
+
+  // ---- Verdict ----
+  let verdictClass, verdictLabel, verdictSub;
+  if(risk <= 30){ verdictClass='good'; verdictLabel='✅ FAIR BUDGET — Proceed'; verdictSub='Ye project lene layak hai, minor negotiation ke saath.'; }
+  else if(risk <= 60){ verdictClass='warn'; verdictLabel='⚠️ CAUTION — Negotiate First'; verdictSub='Terms negotiate kiye bina proceed na karein.'; }
+  else { verdictClass='bad'; verdictLabel='🚫 HIGH RISK — Renegotiate/Decline'; verdictSub='Multiple red flags hain, budget aur terms dono revise karwayein.'; }
+
+  // ---- Render ----
+  document.getElementById('placeholderState').style.display = 'none';
+  document.getElementById('resultState').style.display = 'block';
+  document.getElementById('reportSub').textContent = clientName.toUpperCase();
+
+  const band = document.getElementById('verdictBand');
+  band.className = 'verdict-band ' + verdictClass;
+  document.getElementById('verdictLabel').textContent = verdictLabel;
+  document.getElementById('verdictSub').textContent = verdictSub;
+  document.getElementById('riskScoreDisplay').textContent = risk;
+
+  document.getElementById('statClientBudget').textContent = '₹' + clientBudget.toLocaleString('en-IN');
+  document.getElementById('statFairRate').textContent = '₹' + fairRate.toLocaleString('en-IN');
+  const gapEl = document.getElementById('statGap');
+  gapEl.textContent = (gapPercent > 0 ? '+' : '') + gapPercent + '%';
+  gapEl.className = 'value ' + (gapPercent < -15 ? 'danger' : gapPercent < 0 ? 'gold' : 'emerald');
+  document.getElementById('statHourly').textContent = '₹' + effectiveHourly.toLocaleString('en-IN') + '/hr';
+
+  // Flags
+  const flagsList = document.getElementById('flagsList');
+  flagsList.innerHTML = '';
+  flags.forEach(f=>{
+    const div = document.createElement('div');
+    div.className = 'flag-item ' + f.type;
+    div.textContent = (f.type === 'risk' ? '⚠️ ' : '✓ ') + f.text;
+    flagsList.appendChild(div);
+  });
+
+  // Tiers
+  document.getElementById('tierBasic').textContent = '₹' + Math.round(fairRate*0.8).toLocaleString('en-IN');
+  document.getElementById('tierStandard').textContent = '₹' + fairRate.toLocaleString('en-IN');
+  document.getElementById('tierPremium').textContent = '₹' + Math.round(fairRate*1.3).toLocaleString('en-IN');
+
+  // Negotiation script
+  let script = '';
+  if(gapPercent <= -15){
+    script = `Namaste! Aapka project brief dekh liya hai — bahut interesting kaam hai. Is scope aur timeline ko dhyan mein rakhte hue, is tarah ke project ki market rate approx ₹${fairRate.toLocaleString('en-IN')} ke aas-paas hoti hai. Aapka budget thoda kam hai, lekin main kuch options de sakta/sakti hoon:\n\n1) Scope ko thoda adjust karke ₹${clientBudget.toLocaleString('en-IN')} mein fit karna\n2) Budget ko ₹${Math.round(fairRate*0.85).toLocaleString('en-IN')} tak badhana, taaki full scope cover ho\n\nAap batayein kaunsa option better rahega?`;
+  } else {
+    script = `Namaste! Aapka project brief review kar liya hai, budget aur scope dono reasonable lag rahe hain. Main ₹${clientBudget.toLocaleString('en-IN')} mein ye project timeline ke andar deliver kar sakta/sakti hoon. Bas ek chhota sa request — 30-40% advance payment se hum dono ke liye process smooth rahega. Kab se start karna hai?`;
+  }
+  document.getElementById('negoScript').textContent = script;
+
+  // Chart
+  const ctx = document.getElementById('budgetChart').getContext('2d');
+  if(chartInstance) chartInstance.destroy();
+  chartInstance = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: ['Client Budget', 'Fair Market Rate'],
+      datasets: [{
+        data: [clientBudget, fairRate],
+        backgroundColor: [gapPercent < -15 ? '#e8635f' : '#d4af6a', '#3ecf8e'],
+        borderRadius: 6,
+        barThickness: 46
+      }]
+    },
+    options: {
+      indexAxis: 'y',
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { ticks: { color: '#9497a6', font:{family:'DM Mono',size:10} }, grid:{ color:'#242632' } },
+        y: { ticks: { color: '#eceef2', font:{family:'DM Sans',size:12} }, grid:{ display:false } }
+      }
+    }
+  });
+
+  window._lastReport = { clientName, clientBudget, fairRate, gapPercent, risk, verdictLabel, flags, script,
+    tierBasic: Math.round(fairRate*0.8), tierStandard: fairRate, tierPremium: Math.round(fairRate*1.3) };
+
+  updateUnlockUI();
+  document.getElementById('resultState').scrollIntoView({behavior:'smooth', block:'start'});
+}
+
+function resetForm(){
+  document.getElementById('placeholderState').style.display = 'flex';
+  document.getElementById('resultState').style.display = 'none';
+  document.getElementById('reportSub').textContent = 'FILL FORM AUR ANALYZE KAREIN';
+  ['clientName','clientBudget','estHours','deadlineDays','scopeDesc'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('advancePaid').checked = false;
+  document.getElementById('contractSigned').checked = false;
+}
+
+function copyScript(){
+  if(!isUnlocked()){ handleUnlockClick(); return; }
+  navigator.clipboard.writeText(document.getElementById('negoScript').textContent);
+  const btn = document.querySelector('.copy-btn');
+  const orig = btn.textContent;
+  btn.textContent = 'Copied!';
+  setTimeout(()=>btn.textContent = orig, 1500);
+}
+
+/* ============================================================
+   PDF EXPORT
+   ============================================================ */
+function exportPDF(){
+  if(!window._lastReport){ alert('Pehle ek analysis run karein.'); return; }
+  const r = window._lastReport;
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF();
+  let y = 20;
+  doc.setFont('helvetica','bold'); doc.setFontSize(16);
+  doc.text('Client Budget Analysis Report', 14, y); y += 10;
+  doc.setFontSize(10); doc.setFont('helvetica','normal'); doc.setTextColor(100);
+  doc.text('Generated by IncomeAIHub Client Budget Analyzer', 14, y); y += 10;
+  doc.setDrawColor(220); doc.line(14, y, 196, y); y += 10;
+
+  doc.setTextColor(0); doc.setFontSize(12); doc.setFont('helvetica','bold');
+  doc.text(`Project: ${r.clientName}`, 14, y); y += 8;
+  doc.setFont('helvetica','normal'); doc.setFontSize(11);
+  doc.text(`Verdict: ${r.verdictLabel}`, 14, y); y += 7;
+  doc.text(`Risk Score: ${r.risk}/100`, 14, y); y += 7;
+  doc.text(`Client Budget: Rs. ${r.clientBudget.toLocaleString('en-IN')}`, 14, y); y += 7;
+  doc.text(`Fair Market Rate: Rs. ${r.fairRate.toLocaleString('en-IN')}`, 14, y); y += 7;
+  doc.text(`Budget Gap: ${r.gapPercent}%`, 14, y); y += 10;
+
+  doc.setFont('helvetica','bold'); doc.text('Checks & Flags:', 14, y); y += 7;
+  doc.setFont('helvetica','normal'); doc.setFontSize(10);
+  r.flags.forEach(f=>{
+    const lines = doc.splitTextToSize((f.type==='risk'?'[!] ':'[OK] ') + f.text, 175);
+    doc.text(lines, 14, y); y += lines.length*5.5 + 1;
+    if(y > 270){ doc.addPage(); y = 20; }
+  });
+  y += 4;
+
+  if(isUnlocked()){
+    doc.setFont('helvetica','bold'); doc.setFontSize(11);
+    doc.text('Recommended Pricing Tiers:', 14, y); y += 7;
+    doc.setFont('helvetica','normal'); doc.setFontSize(10);
+    doc.text(`Basic: Rs. ${r.tierBasic.toLocaleString('en-IN')}   Standard: Rs. ${r.tierStandard.toLocaleString('en-IN')}   Premium: Rs. ${r.tierPremium.toLocaleString('en-IN')}`, 14, y); y += 10;
+
+    doc.setFont('helvetica','bold'); doc.text('Negotiation Script:', 14, y); y += 7;
+    doc.setFont('helvetica','normal');
+    const scriptLines = doc.splitTextToSize(r.script, 175);
+    doc.text(scriptLines, 14, y);
+  } else {
+    doc.setFont('helvetica','italic'); doc.setTextColor(150);
+    doc.text('Pricing tiers & negotiation script are locked. Unlock full report in-app for Rs. 149.', 14, y);
+  }
+
+  doc.save(`budget-analysis-${(r.clientName||'report').replace(/\s+/g,'-').toLowerCase()}.pdf`);
+}
+
+/* ============================================================
+   PAYMENT FLOW (Razorpay + Supabase Edge Function pattern)
+   ============================================================ */
+function handleUnlockClick(){
+  if(isUnlocked()){ alert('Aap already unlocked hain! Enjoy full reports.'); return; }
+  document.getElementById('payModal').classList.add('open');
+}
+function closePayModal(){ document.getElementById('payModal').classList.remove('open'); }
+
+async function triggerRazorpay(){
+  const payBtn = document.getElementById('payBtn');
+  payBtn.disabled = true;
+  payBtn.innerHTML = '<span class="spinner"></span> Processing...';
+
+  if(DEMO_MODE || RAZORPAY_KEY_ID === "YOUR_RAZORPAY_KEY_ID"){
+    // Demo fallback — simulate successful unlock (no real backend configured)
+    setTimeout(()=>{
+      setUnlocked();
+      updateUnlockUI();
+      closePayModal();
+      payBtn.disabled = false;
+      payBtn.innerHTML = 'Pay ₹149 with Razorpay';
+      alert('Demo Mode: Unlock simulate kar diya gaya hai. Live payments ke liye Supabase + Razorpay keys configure karein.');
+    }, 900);
+    return;
+  }
+
+  try {
+    // 1. Create order via Supabase Edge Function
+    const { data: orderData, error: orderErr } = await sb.functions.invoke('create-order', {
+      body: { amount: PRICE_INR * 100, tool_name: TOOL_NAME, device_id: getDeviceId() }
+    });
+    if(orderErr) throw orderErr;
+
+    const options = {
+      key: RAZORPAY_KEY_ID,
+      amount: PRICE_INR * 100,
+      currency: 'INR',
+      name: 'IncomeAIHub',
+      description: 'Client Budget Analyzer — Lifetime Unlock',
+      order_id: orderData.order_id,
+      handler: async function(response){
+        const { data: verifyData, error: verifyErr } = await sb.functions.invoke('verify-payment', {
+          body: {
+            razorpay_order_id: response.razorpay_order_id,
+            razorpay_payment_id: response.razorpay_payment_id,
+            razorpay_signature: response.razorpay_signature,
+            tool_name: TOOL_NAME,
+            device_id: getDeviceId()
+          }
+        });
+        if(!verifyErr && verifyData?.verified){
+          setUnlocked();
+          updateUnlockUI();
+          closePayModal();
+        } else {
+          alert('Payment verify nahi ho paaya. Support se contact karein.');
+        }
+        payBtn.disabled = false;
+        payBtn.innerHTML = 'Pay ₹149 with Razorpay';
+      },
+      modal: { ondismiss: function(){ payBtn.disabled = false; payBtn.innerHTML = 'Pay ₹149 with Razorpay'; } },
+      theme: { color: '#d4af6a' }
+    };
+    const rzp = new Razorpay(options);
+    rzp.open();
+  } catch(e){
+    console.error(e);
+    alert('Payment initiate nahi ho paaya. Thodi der baad try karein.');
+    payBtn.disabled = false;
+    payBtn.innerHTML = 'Pay ₹149 with Razorpay';
+  }
+}
+
+async function checkExistingUnlock(){
+  if(DEMO_MODE) { updateUnlockUI(); return; }
+  try {
+    const { data, error } = await sb.functions.invoke('check-unlock', {
+      body: { tool_name: TOOL_NAME, device_id: getDeviceId() }
+    });
+    if(!error && data?.unlocked) setUnlocked();
+  } catch(e){ console.warn('Unlock check skipped:', e); }
+  updateUnlockUI();
+}
+
+/* ============================================================
+   MODALS
+   ============================================================ */
+function openGuide(){ document.getElementById('guideModal').classList.add('open'); }
+function closeGuide(){ document.getElementById('guideModal').classList.remove('open'); }
+document.querySelectorAll('.modal-overlay').forEach(ov=>{
+  ov.addEventListener('click', e=>{ if(e.target === ov) ov.classList.remove('open'); });
+});
+
+/* ============================================================
+   INIT
+   ============================================================ */
+checkExistingUnlock();
+</script>
+</body>
+</html>
